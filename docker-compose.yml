@@ -1,0 +1,29 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64 # sin imagen arm64; en Apple Silicon corre emulada
+    container_name: auth-api-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Defina SA_PASSWORD en .env (copie .env.example)}
+    ports:
+      - "${SQLSERVER_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # SMTP falso (equivalente a MailHog/Papercut, con imagen multi-arch): SMTP en 1025, bandeja web en http://localhost:8025
+  smtp:
+    image: axllent/mailpit:latest
+    container_name: auth-api-smtp
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  sqlserver-data:
